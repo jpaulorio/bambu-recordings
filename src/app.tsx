@@ -962,7 +962,9 @@ function QueueCard({
           {item.status === "queued"
             ? "Waiting for the previous job to finish."
             : item.status === "complete"
-              ? "Saved as one merged MP4."
+              ? item.fileAvailable === false
+                ? "File no longer available."
+                : "Saved as one merged MP4."
               : item.status === "cancelled" ||
                   item.status === "interrupted" ||
                   item.status === "failed"
@@ -974,9 +976,12 @@ function QueueCard({
             Cancel
           </button>
         ) : item.status === "complete" ? (
-          <button className="text-button" onClick={openLibrary}>
-            View in Videos <ArrowRight size={14} />
-          </button>
+          statusAvailable &&
+          item.fileAvailable && (
+            <button className="text-button" onClick={openLibrary}>
+              View in Videos <ArrowRight size={14} />
+            </button>
+          )
         ) : (
           <button className="text-button" onClick={retry}>
             Retry <RefreshCw size={13} />

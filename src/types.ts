@@ -37,6 +37,7 @@ export type QueueItem = {
   progress?: Progress;
   error?: string;
   file?: string;
+  fileAvailable?: boolean;
   created: string;
 };
 

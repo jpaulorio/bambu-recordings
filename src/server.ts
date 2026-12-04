@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import { lstat } from "node:fs/promises";
 import { resolve, basename } from "node:path";
 import html from "./index.html";
 import { root, worker } from "./bridge";
@@ -115,8 +116,18 @@ const server = Bun.serve({
         jobs = new Map(scan.map((job) => [job.id, job]));
         return json(scan.map(({ chunks, ...summary }) => summary));
       }
-      if (path === "/api/queue" && request.method === "GET")
-        return json(queue.items);
+      if (path === "/api/queue" && request.method === "GET") {
+        const items = await Promise.all(
+          queue.items.map(async (item) => {
+            if (item.status !== "complete") return item;
+            const file = item.file
+              ? await lstat(item.file).catch(() => null)
+              : null;
+            return { ...item, fileAvailable: file?.isFile() === true };
+          }),
+        );
+        return json(items);
+      }
       if (path === "/api/queue" && request.method === "POST") {
         const body = (await request.json()) as { ids?: unknown };
         if (

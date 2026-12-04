@@ -76,7 +76,7 @@ Refresh the printer’s video list, search by date/time, and check the sessions 
 
 Each job shows its state: queued, downloading, merging, complete, failed, cancelled, or interrupted. Downloading shows job-wide percentage, bytes, speed, and ETA, refreshed about once per second. Completed cached chunks count toward progress but are excluded from speed calculations.
 
-Jobs run sequentially to limit printer connections and disk usage. Cancel a waiting or running job without cancelling other jobs. Retry refreshes the printer snapshot and reuses completed cached chunks when the recording files are unchanged. After a server restart, unfinished entries are marked interrupted rather than silently restarted.
+Jobs run sequentially to limit printer connections and disk usage. Cancel a waiting or running job without cancelling other jobs. Retry refreshes the printer snapshot and reuses completed cached chunks when the recording files are unchanged. After a server restart, unfinished entries are marked interrupted. Completed entries stay in Downloads if the MP4 is moved or deleted, and the page marks the file as unavailable.
 
 The final file is named `job_DATE_TIME_TIMEZONE_ID.mp4`. If that name already exists, identical merged content is skipped; different content gets a numbered filename.
 
