@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """JSON-line bridge for the local Bun server. Credentials never enter argv."""
+from base64 import b64encode
 import contextlib
 import hashlib
 import json
 import math
 import os
 from pathlib import Path
+import posixpath
 import signal
 import sys
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import h2c_recordings as core
 
 OUT = sys.stdout
+MAX_PREVIEW_BYTES = 512 * 1024
 
 def emit(value):
     OUT.write(json.dumps(value, allow_nan=False) + '\n')
@@ -59,16 +62,48 @@ def configure(config):
     core.DISPLAY_TIMEZONE=ZoneInfo(config.get('timezone','America/New_York'))
     core.RECORDING_TIMEZONE=core.timezone(core.timedelta(hours=config.get('filename_utc_offset',8)))
 
-def connect(config):
+def connect(config, timeout=25):
     if not config.get('last_host') or not config.get('access_code'):
         raise ValueError('Add your printer address and LAN access code in Settings first.')
-    ftp=core.ImplicitFTPS(timeout=25)
+    ftp=core.ImplicitFTPS(timeout=timeout)
     try:
         ftp.connect(config['last_host'],config.get('port',990))
         ftp.login('bblp',config['access_code']);ftp.prot_p();ftp.set_pasv(True)
         return ftp
     except BaseException:
         ftp.close();raise
+
+def recording_preview(job, images, config):
+    for chunk in reversed(job.chunks):
+        stem = posixpath.splitext(chunk.path)[0]
+        folder, name = posixpath.split(stem)
+        image = images.get(posixpath.join(folder, "thumbnail", name)) or images.get(stem)
+        if image:
+            identity = [config.get("last_host"), config.get("port", 990), image.path, image.size]
+            key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:16]
+            return {"path": image.path, "key": key}
+    return None
+
+
+def read_preview(ftp, base, path):
+    base = posixpath.normpath("/" + base.lstrip("/"))
+    if (not path.startswith("/") or posixpath.normpath(path) != path
+            or posixpath.commonpath((base, path)) != base
+            or posixpath.splitext(path)[1].lower() not in (".jpg", ".jpeg")):
+        raise ValueError("Invalid recording preview path.")
+
+    image = bytearray()
+
+    def append(block):
+        if len(image) + len(block) > MAX_PREVIEW_BYTES:
+            raise ValueError("Recording preview is too large.")
+        image.extend(block)
+
+    ftp.retrbinary("RETR " + path, append)
+    if not image.startswith(b"\xff\xd8\xff"):
+        raise ValueError("Recording preview is not a JPEG.")
+    return b64encode(image).decode("ascii")
+
 
 def descriptor(job):
     identity=[(c.path,c.size) for c in job.chunks]
@@ -94,14 +129,29 @@ def handle(request):
         return sorted(videos,key=lambda video:video['modified'],reverse=True)
     config=core.read_config();configure(config)
     if action=='download':core.find_ffmpeg() # fail before downloading if installation is incomplete
-    ftp=connect(config)
+    ftp=connect(config, timeout=6) if action=='thumbnail' else connect(config)
     try:
         base=config.get('remote_dir','/ipcam')
+        if action=='thumbnail':
+            return read_preview(ftp, base, request["path"])
         if action in ('list','test'):
             files=core.remote_files(ftp,base)
             jobs=core.group_recordings(files,config.get('session_gap',20))
             if action=='test':return dict(ok=True,files=len(files),videos=sum(len(j.chunks) for j in jobs),jobs=len(jobs))
-            return [descriptor(j) for j in jobs]
+            images = {
+                posixpath.splitext(file.path)[0]: file
+                for file in files
+                if posixpath.splitext(file.path)[1].lower() in (".jpg", ".jpeg")
+                and (file.size is None or 0 < file.size <= MAX_PREVIEW_BYTES)
+            }
+            result = []
+            for job in jobs:
+                entry = descriptor(job)
+                preview = recording_preview(job, images, config)
+                if preview:
+                    entry["preview"] = preview
+                result.append(entry)
+            return result
         if action=='download':
             # Recheck the full snapshot, preventing a changed recording from silently merging.
             wanted=request['job']

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Job, Progress, QueueItem } from "./types";
 import type { WorkerEvent } from "./bridge";
 export type Snapshot = Job & {
+  preview?: { path: string; key: string };
   chunks: { path: string; size: number | null; modified: string | null }[];
 };
 export type Runner = (
@@ -40,7 +41,7 @@ export class DownloadQueue {
         )
       )
         continue;
-      const { chunks, ...summary } = job;
+      const { chunks, preview, ...summary } = job;
       const item: QueueItem = {
         id: randomUUID(),
         job: summary,

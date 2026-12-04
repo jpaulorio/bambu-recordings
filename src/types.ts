@@ -12,6 +12,7 @@ export type Job = {
   id: string;
   start: string | null;
   lastChunk: string | null;
+  thumbnailUrl?: string;
   count: number;
   size: number | null;
   label: string;

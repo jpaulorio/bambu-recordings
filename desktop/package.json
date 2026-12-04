@@ -1,6 +1,6 @@
 {
   "name": "bambu-recordings-desktop",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Browse, download, and merge Bambu printer recordings.",
   "author": "Bambu Recordings contributors",

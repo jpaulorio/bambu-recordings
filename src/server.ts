@@ -35,6 +35,10 @@ try {
   /* first launch */
 }
 let jobs = new Map<string, Snapshot>();
+let stopping = false;
+const previewCache = new Map<string, Blob>();
+const pendingPreviews = new Map<string, Promise<Blob | null>>();
+let previewTail = Promise.resolve();
 let library = new Map<
   string,
   { id: string; name: string; path: string; size: number; modified: number }
@@ -51,6 +55,34 @@ const busy = () =>
   queue.items.some((item) =>
     ["queued", "downloading", "merging"].includes(item.status),
   );
+function loadPreview(id: string, preview: NonNullable<Snapshot["preview"]>) {
+  const { key, path } = preview;
+  const cached = previewCache.get(key);
+  if (cached) return Promise.resolve(cached);
+  const pending = pendingPreviews.get(key);
+  if (pending) return pending;
+
+  const request = previewTail
+    .then(async () => {
+      if (stopping || busy() || jobs.get(id)?.preview?.key !== key) return null;
+      const encoded = await worker({ action: "thumbnail", path }).result;
+      if (typeof encoded !== "string") return null;
+      const image = new Blob([Buffer.from(encoded, "base64")], {
+        type: "image/jpeg",
+      });
+      if (previewCache.size >= 128) {
+        const oldest = previewCache.keys().next().value;
+        if (oldest) previewCache.delete(oldest);
+      }
+      previewCache.set(key, image);
+      return image;
+    })
+    .catch(() => null)
+    .finally(() => pendingPreviews.delete(key));
+  pendingPreviews.set(key, request);
+  previewTail = request.then(() => {});
+  return request;
+}
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
@@ -114,7 +146,37 @@ const server = Bun.serve({
       if (path === "/api/jobs" && request.method === "POST") {
         const scan = (await worker({ action: "list" }).result) as Snapshot[];
         jobs = new Map(scan.map((job) => [job.id, job]));
-        return json(scan.map(({ chunks, ...summary }) => summary));
+        return json(
+          scan.map(({ chunks, preview, ...summary }) =>
+            preview
+              ? {
+                  ...summary,
+                  thumbnailUrl: `/api/jobs/${summary.id}/thumbnail/${preview.key}`,
+                }
+              : summary,
+          ),
+        );
+      }
+      const thumbnail =
+        /^\/api\/jobs\/([a-f0-9]{16})\/thumbnail\/([a-f0-9]{16})$/.exec(path);
+      if (thumbnail && request.method === "GET") {
+        const [, id, key] = thumbnail;
+        const preview = jobs.get(id)?.preview;
+        if (!preview || preview.key !== key)
+          return new Response(null, { status: 404 });
+        const image = await loadPreview(id, preview);
+        return image
+          ? new Response(image, {
+              headers: {
+                "Cache-Control": "private, max-age=3600",
+                "Cross-Origin-Resource-Policy": "same-origin",
+                "X-Content-Type-Options": "nosniff",
+              },
+            })
+          : new Response(null, {
+              status: 404,
+              headers: { "Cache-Control": "no-store" },
+            });
       }
       if (path === "/api/queue" && request.method === "GET") {
         const items = await Promise.all(
@@ -181,7 +243,6 @@ const server = Bun.serve({
   },
 });
 console.log(`Bambu Recordings → http://127.0.0.1:${server.port}`);
-let stopping = false;
 function shutdown() {
   if (stopping) return;
   stopping = true;

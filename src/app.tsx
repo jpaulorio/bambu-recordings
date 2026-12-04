@@ -550,9 +550,11 @@ function App() {
                                 </td>
                                 <td>
                                   <div className="session-cell">
-                                    <span className="film-icon">
-                                      <Film size={19} />
-                                    </span>
+                                    <RecordingThumbnail
+                                      key={job.thumbnailUrl}
+                                      url={job.thumbnailUrl}
+                                      paused={active.length > 0}
+                                    />
                                     <span>
                                       <strong>
                                         {date(job.start, zone, "day")}
@@ -864,6 +866,34 @@ function Empty({
       <p>{text}</p>
       {action}
     </div>
+  );
+}
+function RecordingThumbnail({
+  url,
+  paused,
+}: {
+  url?: string;
+  paused: boolean;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!paused) setFailed(false);
+  }, [paused]);
+  return (
+    <span className="film-icon recording-thumbnail" aria-hidden="true">
+      <Film size={19} />
+      {url && !failed && (!paused || loaded) && (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
   );
 }
 function QueueCard({

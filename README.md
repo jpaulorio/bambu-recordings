@@ -104,7 +104,7 @@ A blank access-code field preserves the existing code. Changing printers require
 
 ### Recordings
 
-Refresh the printer’s video list, search by date/time, and check the sessions you want. Select all is supported. Click **Download & merge** above or below the list to queue the selected sessions. Allow about twice the selected video size in free space for temporary chunks and the merged file.
+Refresh the printer’s video list, search by date/time, and check the sessions you want. Each row uses the printer’s JPEG from the latest clip with a preview. Select all is supported. Click **Download & merge** above or below the list to queue the selected sessions. Allow about twice the selected video size in free space for temporary chunks and the merged file.
 
 ### Downloads
 
