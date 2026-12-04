@@ -53,9 +53,13 @@ export PATH="$HOME/.local/bin:$PATH"
 
 ## Use the web app
 
+After installation, run the startup script from the project directory.
+
 ```bash
-h2c-app
+./scripts/start.sh
 ```
+
+The installed `h2c-app` command also starts the web app.
 
 Open **http://127.0.0.1:3210**. Keep that terminal process running while downloading. Closing the browser is fine; stopping the backend interrupts the queue.
 

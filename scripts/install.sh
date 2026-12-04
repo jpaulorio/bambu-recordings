@@ -29,10 +29,9 @@ ROOT="$ROOT" .venv/bin/python - <<'PY'
 from pathlib import Path
 import os,shlex
 root=Path(os.environ['ROOT'])
-bun=__import__('shutil').which('bun')
 launchers={
  'h2c':f'#!/bin/sh\nexec {shlex.quote(str(root/".venv/bin/python"))} {shlex.quote(str(root/"python/h2c_recordings.py"))} "$@"\n',
- 'h2c-app':f'#!/bin/sh\ncd {shlex.quote(str(root))}\nexec {shlex.quote(bun)} run start "$@"\n',
+ 'h2c-app':f'#!/bin/sh\nexec {shlex.quote(str(root/"scripts/start.sh"))} "$@"\n',
 }
 for name,script in launchers.items():
  path=Path.home()/'.local/bin'/name
