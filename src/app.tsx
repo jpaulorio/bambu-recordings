@@ -38,9 +38,11 @@ async function api<T>(
   path: string,
   method = "GET",
   body?: unknown,
+  signal?: AbortSignal,
 ): Promise<T> {
   const response = await fetch("/api" + path, {
     method,
+    signal,
     headers: body === undefined ? {} : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -102,6 +104,7 @@ function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [queueUnavailable, setQueueUnavailable] = useState(false);
   const [videos, setVideos] = useState<Video[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
@@ -131,17 +134,29 @@ function App() {
   }, []);
   useEffect(() => {
     let alive = true;
-    const update = () =>
-      api<QueueItem[]>("/queue")
-        .then((items) => {
-          if (alive) setQueue(items);
-        })
-        .catch(() => {});
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function update() {
+      try {
+        const items = await api<QueueItem[]>(
+          "/queue",
+          "GET",
+          undefined,
+          AbortSignal.timeout(5000),
+        );
+        if (alive) {
+          setQueue(items);
+          setQueueUnavailable(false);
+        }
+      } catch {
+        if (alive) setQueueUnavailable(true);
+      } finally {
+        if (alive) timer = setTimeout(update, 1000);
+      }
+    }
     void update();
-    const timer = setInterval(update, 1000);
     return () => {
       alive = false;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
   }, []);
   async function scan() {
@@ -634,6 +649,14 @@ function App() {
                   Add recordings <ArrowRight size={15} />
                 </button>
               </div>
+              {queueUnavailable && (
+                <div className="alert error" role="status">
+                  <CircleHelp size={18} />
+                  <span>
+                    Download status is unavailable. Reconnecting to the app…
+                  </span>
+                </div>
+              )}
               {!queue.length ? (
                 <section className="panel">
                   <Empty
@@ -657,6 +680,7 @@ function App() {
                       key={item.id}
                       item={item}
                       zone={zone}
+                      statusAvailable={!queueUnavailable}
                       cancel={() => cancel(item.id)}
                       retry={() => retry(item)}
                       openLibrary={() => navigate("library")}
@@ -845,12 +869,14 @@ function Empty({
 function QueueCard({
   item,
   zone,
+  statusAvailable,
   cancel,
   retry,
   openLibrary,
 }: {
   item: QueueItem;
   zone: string;
+  statusAvailable: boolean;
   cancel: () => void;
   retry: () => void;
   openLibrary: () => void;
@@ -881,14 +907,16 @@ function QueueCard({
         <span
           className={`badge ${item.status === "complete" ? "green" : item.status === "failed" ? "red" : ""}`}
         >
-          {item.status === "downloading"
-            ? "Downloading"
-            : item.status === "merging"
-              ? "Merging video"
-              : item.status[0].toUpperCase() + item.status.slice(1)}
+          {!statusAvailable && busy(item)
+            ? "Status unavailable"
+            : item.status === "downloading"
+              ? "Downloading"
+              : item.status === "merging"
+                ? "Merging video"
+                : item.status[0].toUpperCase() + item.status.slice(1)}
         </span>
       </div>
-      {(running || item.status === "merging") && (
+      {statusAvailable && (running || item.status === "merging") && (
         <>
           <div className="progress-label">
             <strong>
@@ -1197,7 +1225,43 @@ function SettingsForm({
 }
 function Player({ video, close }: { video: Video; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [playbackError, setPlaybackError] = useState("");
+  const source = `/api/videos/${video.id}`;
+  async function explainError(code: number | undefined) {
+    let response: Response;
+    try {
+      response = await fetch(source, {
+        method: "HEAD",
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch {
+      setPlaybackError(
+        "Couldn’t reach the app to load this video. Reconnect and try again.",
+      );
+      return;
+    }
+    if (response.status === 404) {
+      setPlaybackError(
+        "This video is unavailable. Refresh Videos to update the library.",
+      );
+    } else if (!response.ok || code === MediaError.MEDIA_ERR_NETWORK) {
+      setPlaybackError(
+        "The video could not be streamed from the app. Try opening the saved MP4 directly.",
+      );
+    } else if (code === MediaError.MEDIA_ERR_DECODE) {
+      setPlaybackError(
+        "This player couldn’t decode the MP4. Try opening the saved file in VLC.",
+      );
+    } else if (code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+      setPlaybackError(
+        "This player couldn’t open the MP4 format. Try opening the saved file in VLC.",
+      );
+    } else {
+      setPlaybackError(
+        "Playback was interrupted. Try opening the video again.",
+      );
+    }
+  }
   useEffect(() => {
     dialog.current?.showModal();
     return () => dialog.current?.close();
@@ -1230,13 +1294,12 @@ function Player({ video, close }: { video: Video; close: () => void }) {
         autoPlay
         playsInline
         preload="metadata"
-        src={`/api/videos/${video.id}`}
-        onError={() => setFailed(true)}
+        src={source}
+        onError={(event) => void explainError(event.currentTarget.error?.code)}
       />
-      {failed && (
-        <p className="inline-error">
-          This browser couldn’t play the video codec. Download the MP4 and open
-          it in a compatible player such as VLC.
+      {playbackError && (
+        <p className="inline-error" role="status">
+          {playbackError}
         </p>
       )}
       <div className="player-footer">

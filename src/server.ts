@@ -10,13 +10,22 @@ const desktopToken = process.env.H2C_DESKTOP_TOKEN;
 const dataDir = resolve(process.env.H2C_DATA_DIR || resolve(root, ".data"));
 mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 const queuePath = resolve(dataDir, "queue.json");
+let queueSaveError = "";
 const queue = new DownloadQueue(
   (job, event) => worker({ action: "download", job }, event),
   () => {
-    writeFileSync(queuePath + ".tmp", JSON.stringify(queue.items), {
-      mode: 0o600,
-    });
-    renameSync(queuePath + ".tmp", queuePath);
+    try {
+      writeFileSync(queuePath + ".tmp", JSON.stringify(queue.items), {
+        mode: 0o600,
+      });
+      renameSync(queuePath + ".tmp", queuePath);
+      queueSaveError = "";
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message !== queueSaveError)
+        console.error("Could not save download history:", message);
+      queueSaveError = message;
+    }
   },
 );
 try {
@@ -55,15 +64,24 @@ const server = Bun.serve({
     const url = new URL(request.url);
     const path = url.pathname;
     const boundPort = listener.port;
-    const expected = new Set([`127.0.0.1:${boundPort}`, `localhost:${boundPort}`]);
+    const expected = new Set([
+      `127.0.0.1:${boundPort}`,
+      `localhost:${boundPort}`,
+    ]);
     if (!expected.has(request.headers.get("host") || ""))
       return json({ error: "Invalid host" }, 403);
-    if (desktopToken && request.headers.get("x-bambu-desktop-token") !== desktopToken)
+    if (
+      desktopToken &&
+      request.headers.get("x-bambu-desktop-token") !== desktopToken
+    )
       return json({ error: "Open Bambu Recordings in the desktop app." }, 403);
     const origin = request.headers.get("origin");
     if (
       origin &&
-      ![`http://127.0.0.1:${boundPort}`, `http://localhost:${boundPort}`].includes(origin)
+      ![
+        `http://127.0.0.1:${boundPort}`,
+        `http://localhost:${boundPort}`,
+      ].includes(origin)
     )
       return json({ error: "Cross-origin access is not allowed" }, 403);
     if (
@@ -160,7 +178,8 @@ function shutdown() {
   server.stop();
   setTimeout(() => process.exit(0), 500);
 }
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, shutdown);
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.on(signal, shutdown);
 if (desktopToken) {
   process.stdin.once("end", shutdown);
   process.stdin.resume();
