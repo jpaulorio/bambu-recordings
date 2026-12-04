@@ -41,6 +41,9 @@ The Mac app is ad hoc signed. If macOS displays **“Bambu Recordings” Not Ope
 
 1. In Finder, open **Applications** and double-click **Bambu Recordings**.
 2. When the warning appears, click **Done**.
+
+   ![The Bambu Recordings Not Opened warning with a Done button](docs/images/macos-first-launch-warning.png)
+
 3. Open **System Settings → Privacy & Security** and scroll down to **Security**.
 4. Next to the message about Bambu Recordings, click **Open Anyway**.
 
