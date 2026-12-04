@@ -287,7 +287,7 @@ function App() {
             <Layers3 size={23} />
           </span>
           <span>
-            H2C<span className="brand-light"> recordings</span>
+            Bambu<span className="brand-light"> Recordings</span>
           </span>
         </a>
         <div className="side-caption">WORKSPACE</div>
@@ -326,7 +326,7 @@ function App() {
             </div>
           </div>
           <div className="sidebar-footer">
-            Made for the things you make.<span>H2C Recordings · v1.0</span>
+            Made for the things you make.<span>Bambu Recordings</span>
           </div>
         </div>
       </aside>
@@ -1081,7 +1081,7 @@ function SettingsForm({
               Download folder
               <input
                 required
-                placeholder="/Users/you/Downloads/H2C Recordings"
+                placeholder="~/Bambu Recordings"
                 value={form.downloadFolder}
                 onChange={(e) => field("downloadFolder", e.target.value)}
               />

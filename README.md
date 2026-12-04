@@ -1,8 +1,8 @@
-# H2C Recordings
+# Bambu Recordings
 
 A local recording manager for Bambu H2-series printers. Browse camera recordings as **estimated print-job sessions**, select several jobs, and download each as a single merged MP4.
 
-Use the **React web app with a Bun backend**, or the **keyboard-driven Python terminal program**. Both share the same FTPS, grouping, merging, and private settings code. There is no cloud service or Bambu account login.
+Use the **desktop app**, the local web app, or the keyboard-driven terminal program. All three use the same local printer connection, recording grouping, and video merging.
 
 ## What it does
 
@@ -17,61 +17,60 @@ Use the **React web app with a Bun backend**, or the **keyboard-driven Python te
 
 **Sessions are estimates, not verified print jobs.** The camera directory does not provide job names or IDs. Back-to-back prints can share a session; long interruptions can split one. Times shown are the first and last **chunk starts**, not the exact end of a print. An ongoing recording may change while downloading; refresh and retry after it stops.
 
-## Requirements
+## Install the desktop app
 
-- macOS or Linux. The installation script targets these systems; Windows installation is not included.
-- Python **3.9+**, with `venv` and pip available. The installer checks Python but does not install it or system packages. On Debian/Ubuntu, install `python3-venv` if needed.
-- A Mac or PC on the same local network as the printer, or a VPN that routes to that LAN. A cloud connection in Bambu Studio alone is insufficient.
-- The printer’s IP/hostname and LAN access code, found on the touchscreen under **Settings → Network / LAN Only** (labels vary by firmware).
-- Enough free disk space: roughly **twice the selected session’s size** during downloading and merging.
+Download the matching installer from [GitHub Releases](https://github.com/jpaulorio/bambu-recordings/releases/latest). The installer includes Bun, Python, and FFmpeg.
 
-Bun is installed if missing. Python dependencies provide a local FFmpeg binary and timezone data. An existing system FFmpeg can also be used.
+| Computer | Installer | Install |
+| --- | --- | --- |
+| Mac with Apple Silicon, macOS 13 or later | `Bambu-Recordings-*-mac-arm64.dmg` | Open the disk image and drag **Bambu Recordings** to **Applications**. |
+| Intel Mac, macOS 13 or later | `Bambu-Recordings-*-mac-x64.dmg` | Open the disk image and drag **Bambu Recordings** to **Applications**. |
+| 64-bit Windows 10 or 11 | `Bambu-Recordings-*-windows-x64.exe` | Run the installer, then open **Bambu Recordings** from Start. |
 
-## Install
+The Mac app is ad hoc signed and has no Apple notarization. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for the app you downloaded from this repository. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
 
-```bash
-git clone https://github.com/jpaulorio/h2c-recordings.git
-cd h2c-recordings
+The Windows installer is unsigned and may show a Microsoft Defender SmartScreen prompt. Release assets include SHA-256 checksums. The matching FFmpeg source archive is provided for redistribution and rebuilding.
+
+## Install the web app from source
+
+Clone the repository and open the project directory.
+
+```sh
+git clone https://github.com/jpaulorio/bambu-recordings.git
+cd bambu-recordings
+```
+
+**macOS and Linux**
+
+```sh
 bash scripts/install.sh
-```
-
-The installer:
-
-1. Checks Python 3.9+ and installs Bun from its official installer if needed.
-2. Installs locked JavaScript dependencies with Bun.
-3. Creates `.venv` and installs the pinned FFmpeg runtime plus timezone data.
-4. Checks TypeScript and builds the web app.
-5. Installs `h2c` and `h2c-app` launchers in `~/.local/bin`.
-
-Keep the cloned directory in place: the launchers reference it. Rerunning the installer refreshes both launchers. An existing `h2c` launcher is replaced.
-
-If your shell cannot find the commands, add this line to your shell profile, then open a new terminal:
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-## Use the web app
-
-After installation, run the startup script from the project directory.
-
-```bash
 ./scripts/start.sh
 ```
 
-The installed `h2c-app` command also starts the web app.
+**Windows**
 
-Open **http://127.0.0.1:3210**. Keep that terminal process running while downloading. Closing the browser is fine; stopping the backend interrupts the queue.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install.ps1
+bun run start
+```
+
+The installers set up Bun and Python if needed, create the project’s Python environment, install FFmpeg and the JavaScript packages, validate the runtimes and timezone data, check TypeScript, and build the web app. Open a new terminal if you just installed Bun on Windows and the command is unavailable in your current session.
+
+On macOS and Linux, the installer also creates `bambu-recordings-web` and `bambu-recordings-cli` in `~/.local/bin`. Run the web launcher directly or add that directory to your shell’s `PATH`.
+
+## Use Bambu Recordings
+
+Open the desktop app, or visit [http://127.0.0.1:3210](http://127.0.0.1:3210) after starting the web app. Connect the computer to the printer’s local network or a VPN that reaches it. Keep the desktop app or web server running while the download queue is active.
 
 ### Settings
 
-Enter the printer IP, LAN access code, and an **absolute download-folder path on the computer running the backend**. Save, then use **Test saved connection**. You can also set the FTPS port, session gap, display timezone, remote camera directory, and filename timezone offset.
+Enter the printer IP and LAN access code from the printer’s **Settings → Network / LAN Only** screen. New setups save to **Bambu Recordings** in your home folder. To use a different location, enter an absolute path. Save, then choose **Test saved connection**. You can also set the FTPS port, session gap, display timezone, remote camera directory, and filename timezone offset.
 
 A blank access-code field preserves the existing code. Changing printers requires supplying that printer’s code. Settings changes are blocked while downloads are queued/running, so one queue always uses one printer configuration.
 
 ### Recordings
 
-Refresh the printer’s video list, search by date/time, and check the sessions you want. Select all is supported. Click **Download & merge** to queue all selected sessions.
+Refresh the printer’s video list, search by date/time, and check the sessions you want. Select all is supported. Click **Download & merge** above or below the list to queue the selected sessions. Allow about twice the selected video size in free space for temporary chunks and the merged file.
 
 ### Downloads
 
@@ -92,7 +91,7 @@ The backend supports HTTP byte ranges so large videos can be sought without down
 For first-time setup without the browser:
 
 ```bash
-h2c --configure
+bambu-recordings-cli --configure
 ```
 
 This saves the printer IP, access code, and download folder in the same private settings file used by the web app.
@@ -100,7 +99,7 @@ This saves the printer IP, access code, and download folder in the same private 
 Then run:
 
 ```bash
-h2c
+bambu-recordings-cli
 ```
 
 On an interactive terminal:
@@ -119,13 +118,13 @@ On an interactive terminal:
 Choose the download folder and confirm. Every selected session downloads and merges into its own MP4. The terminal shows job-wide percentage, bytes, speed, and remaining download time, followed by the merging stage. A numbered selector is used when curses or an interactive terminal is unavailable.
 
 ```bash
-h2c --test-connection       # TLS, login, encrypted listing; no downloads
-h2c --all                   # Queue all sessions; still asks for folder and confirmation
-h2c --session-gap 10         # Start a new estimated session after a 10-minute gap
-h2c --host 192.168.1.50      # Override printer; prompts for its code if host differs
-h2c --remote-dir /ipcam      # Camera folder (default)
-h2c --active                # Try active FTP data connections if passive fails
-h2c --help
+bambu-recordings-cli --test-connection       # TLS, login, encrypted listing; no downloads
+bambu-recordings-cli --all                   # Queue all sessions; still asks for folder and confirmation
+bambu-recordings-cli --session-gap 10         # Start a new estimated session after a 10-minute gap
+bambu-recordings-cli --host 192.168.1.50      # Override printer; prompts for its code if host differs
+bambu-recordings-cli --remote-dir /ipcam      # Camera folder (default)
+bambu-recordings-cli --active                # Try active FTP data connections if passive fails
+bambu-recordings-cli --help
 ```
 
 The terminal program can run directly without installing Bun or the web app:
@@ -155,27 +154,28 @@ FTP `modify` timestamps are UTC. The tested H2C writes recording filename timest
 
 Printer certificates are self-signed, so TLS encrypts traffic but certificate identity verification is disabled. Use this app on a trusted local network. The backend binds **127.0.0.1 only**, rejects unrelated Host/Origin headers, and requires JSON for mutating API requests. It is a single-user local application, not an internet-facing or multi-user service. Do not expose its port publicly.
 
-The access code is stored as plaintext in a settings file with owner-only permissions (`0600`), not in an encrypted vault. API responses only report whether a code exists; they never return it. No credentials, printer addresses, user recordings, queue history, or local settings are included in this repository.
+The access code is stored in plain text in your local settings file. macOS and Linux give that file owner-only permissions. Windows stores it in your user profile. The app sends only access-code status to the interface. The desktop app starts its own loopback server on a temporary port and authenticates its requests to that server.
 
 ## Local files and configuration
 
 | Location                                                                                            | Purpose                                                               |
 | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `~/Library/Application Support/H2C Recordings/settings.json` (macOS)                                | Shared printer settings and credentials                               |
-| `$XDG_CONFIG_HOME/h2c-recordings/settings.json` or `~/.config/h2c-recordings/settings.json` (Linux) | Shared printer settings and credentials                               |
+| `~/Library/Application Support/Bambu Recordings/settings.json` (macOS)                                | Shared printer settings and credentials                               |
+| `$XDG_CONFIG_HOME/bambu-recordings/settings.json` or `~/.config/bambu-recordings/settings.json` (Linux) | Shared printer settings and credentials                               |
+| `%APPDATA%\Bambu Recordings\settings.json` (Windows) | Shared printer settings and credentials |
 | `.data/queue.json`                                                                                  | Local download queue/history; ignored by Git                          |
 | Selected download folder                                                                            | Finished MP4 videos                                                   |
 | `<download folder>/.h2c-parts/`                                                                     | Temporary chunks retained for retries; cleaned per successful session |
 
-Existing macOS settings from the terminal program are reused. The web app reads your library from the shared download folder. Downloads started independently in the terminal do not appear in the web queue; their finished MP4s appear in Videos after refreshing the folder.
+The renamed app reads your previous H2C Recordings settings when there is no new settings file. Saved download folders are retained. The desktop app keeps its own queue in its application data folder. All editions show finished videos from the configured download folder.
 
 Environment overrides:
 
 ```bash
-PORT=3211 h2c-app
-H2C_CONFIG_FILE=/absolute/private/settings.json h2c-app
-H2C_DATA_DIR=/absolute/private/app-state h2c-app
-H2C_PYTHON=/absolute/path/to/python3 h2c-app
+PORT=3211 bambu-recordings-web
+H2C_CONFIG_FILE=/absolute/private/settings.json bambu-recordings-web
+H2C_DATA_DIR=/absolute/private/app-state bambu-recordings-web
+H2C_PYTHON=/absolute/path/to/python3 bambu-recordings-web
 ```
 
 `H2C_CONFIG_FILE` also applies to `h2c`. Do not put credentials in environment example files or commit private settings.
@@ -197,7 +197,7 @@ The standard tests are offline: they do not require a printer or use its credent
 
 ## Troubleshooting
 
-- **Cannot connect:** check IP, LAN access code, port 990, local network/VPN route, and printer firmware restrictions. Test the saved connection in Settings or run `h2c --test-connection`.
+- **Cannot connect:** check IP, LAN access code, port 990, local network/VPN route, and printer firmware restrictions. Test the saved connection in Settings or run `bambu-recordings-cli --test-connection`.
 - **Recording changed or disappeared:** the camera may still be writing, or older recordings may have rotated off the drive. Refresh and select the updated session after recording stops.
 - **Not enough disk space:** free approximately twice that session’s listed size. Retry chunks are under `.h2c-parts`; remove that hidden folder manually only when no downloads are running if you want to discard cached progress.
 - **Merge failed:** completed chunks are retained. Check FFmpeg installation and available space, then retry. Inputs need compatible codecs/parameters for lossless stream copying.
@@ -206,3 +206,20 @@ The standard tests are offline: they do not require a printer or use its credent
 - **Installer cannot create venv:** install Python’s venv/pip components for your OS and rerun the installer.
 
 This is an independent utility, not an official Bambu Lab application. Compatibility was checked against one H2C printer; other models and firmware may differ.
+
+### Desktop builds
+
+The [Desktop installers workflow](.github/workflows/desktop-release.yml) builds and smoke-tests each native installer before publishing a release. For a new release, update the version in `desktop/package.json` and its lockfile, then run the workflow from the target branch.
+
+To build locally on macOS, install the source web dependencies first, then run the desktop build steps below. On Windows, run the FFmpeg build step in an MSYS2 UCRT64 shell with GCC and Make. Run the remaining packaging steps in the native shell.
+
+```sh
+bash scripts/build-ffmpeg.sh
+python3 -m pip install -r requirements-desktop.txt
+python3 scripts/package_desktop.py
+cd desktop
+bun install --frozen-lockfile
+bun run package
+```
+
+The installers appear in `release/`. The FFmpeg build script compiles a separate LGPL binary for MP4 remuxing from the pinned upstream source. Release assets include the matching source archive. [FFmpeg licensing](https://ffmpeg.org/legal.html)

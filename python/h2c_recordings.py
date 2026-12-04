@@ -34,10 +34,23 @@ from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Tuple
 
 
-APP_DIR = (Path.home() / "Library" / "Application Support" / "H2C Recordings" if sys.platform == "darwin"
-           else Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "h2c-recordings")
-APP_DIR = Path(os.environ.get("H2C_CONFIG_FILE", str(APP_DIR / "settings.json"))).expanduser().parent
-CONFIG_FILE = Path(os.environ.get("H2C_CONFIG_FILE", str(APP_DIR / "settings.json"))).expanduser()
+DEFAULT_DOWNLOAD_FOLDER = Path.home() / "Bambu Recordings"
+if sys.platform == "darwin":
+    settings_root = Path.home() / "Library" / "Application Support"
+    settings_dir = settings_root / "Bambu Recordings"
+    legacy_dir = settings_root / "H2C Recordings"
+elif sys.platform == "win32":
+    settings_root = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    settings_dir = settings_root / "Bambu Recordings"
+    legacy_dir = Path.home() / ".config" / "h2c-recordings"
+else:
+    settings_root = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    settings_dir = settings_root / "bambu-recordings"
+    legacy_dir = settings_root / "h2c-recordings"
+config_override = os.environ.get("H2C_CONFIG_FILE")
+CONFIG_FILE = Path(config_override).expanduser() if config_override else settings_dir / "settings.json"
+APP_DIR = CONFIG_FILE.parent
+LEGACY_CONFIG_FILE = None if config_override else legacy_dir / "settings.json"
 VIDEO_DATE_RE = re.compile(
     r"(20\d{2})[-_](\d{2})[-_](\d{2})[T_ -](\d{2})[-_:](\d{2})[-_:](\d{2})"
 )
@@ -103,6 +116,11 @@ def group_recordings(files, gap_minutes=20):
 
 
 def find_ffmpeg():
+    bundled_ffmpeg = os.environ.get("H2C_FFMPEG")
+    if bundled_ffmpeg:
+        if not os.path.isfile(bundled_ffmpeg) or not os.access(bundled_ffmpeg, os.X_OK):
+            raise RuntimeError("The bundled FFmpeg executable is missing or unusable.")
+        return bundled_ffmpeg
     executable = shutil.which("ffmpeg")
     if executable:
         return executable
@@ -167,7 +185,10 @@ class ImplicitFTPS(ftplib.FTP_TLS):
 
 def read_config() -> dict:
     try:
-        data = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
+        path = CONFIG_FILE
+        if LEGACY_CONFIG_FILE is not None and not path.exists():
+            path = LEGACY_CONFIG_FILE
+        data = json.loads(path.read_text(encoding="utf-8"))
         return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -221,7 +242,7 @@ def configure_path_completion() -> bool:
 
 
 def choose_local_folder(config: dict) -> Path:
-    default = config.get("last_folder") or str(Path.home() / "Downloads")
+    default = config.get("last_folder") or str(DEFAULT_DOWNLOAD_FOLDER)
     has_completion = configure_path_completion()
     if has_completion:
         print("Folder path: press Tab to autocomplete directories (spaces supported).")
@@ -704,7 +725,9 @@ def download_job(ftp, job, base, local_dir, ffmpeg, on_event=None):
                                      "-f", "concat", "-safe", "1", "-i", str(listing),
                                      "-map", "0:v:0", "-map", "0:a?", "-c", "copy",
                                      "-movflags", "+faststart", str(merged)],
-                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                    encoding="utf-8", errors="replace",
+                                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
             if result.returncode or not merged.is_file() or not merged.stat().st_size:
                 raise RuntimeError("FFmpeg merge failed: " + result.stderr[-2000:])
             if not dest.is_symlink() and dest.is_file() and filecmp.cmp(merged, dest, shallow=False):

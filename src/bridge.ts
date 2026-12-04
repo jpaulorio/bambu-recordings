@@ -11,8 +11,12 @@ export function pythonPath() {
 }
 export type WorkerEvent = { type: string; [key: string]: any };
 export function worker(request: unknown, onEvent?: (e: WorkerEvent) => void) {
+  const bundledWorker = process.env.H2C_BUNDLED_WORKER;
+  const command = bundledWorker
+    ? [bundledWorker]
+    : [pythonPath(), "-u", resolve(root, "python/worker.py")];
   const child = Bun.spawn(
-    [pythonPath(), "-u", resolve(root, "python/worker.py")],
+    command,
     {
       stdin: "pipe",
       stdout: "pipe",

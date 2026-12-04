@@ -6,6 +6,7 @@ import { DownloadQueue, type Snapshot } from "./queue";
 import { fileResponse } from "./http";
 import type { QueueItem } from "./types";
 const port = Number(process.env.PORT || 3210);
+const desktopToken = process.env.H2C_DESKTOP_TOKEN;
 const dataDir = resolve(process.env.H2C_DATA_DIR || resolve(root, ".data"));
 mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 const queuePath = resolve(dataDir, "queue.json");
@@ -50,16 +51,19 @@ const server = Bun.serve({
     "/downloads": html,
     "/library": html,
   },
-  async fetch(request) {
+  async fetch(request, listener) {
     const url = new URL(request.url);
     const path = url.pathname;
-    const expected = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+    const boundPort = listener.port;
+    const expected = new Set([`127.0.0.1:${boundPort}`, `localhost:${boundPort}`]);
     if (!expected.has(request.headers.get("host") || ""))
       return json({ error: "Invalid host" }, 403);
+    if (desktopToken && request.headers.get("x-bambu-desktop-token") !== desktopToken)
+      return json({ error: "Open Bambu Recordings in the desktop app." }, 403);
     const origin = request.headers.get("origin");
     if (
       origin &&
-      ![`http://127.0.0.1:${port}`, `http://localhost:${port}`].includes(origin)
+      ![`http://127.0.0.1:${boundPort}`, `http://localhost:${boundPort}`].includes(origin)
     )
       return json({ error: "Cross-origin access is not allowed" }, 403);
     if (
@@ -147,10 +151,17 @@ const server = Bun.serve({
     }
   },
 });
-console.log(`H2C Recordings → http://127.0.0.1:${server.port}`);
-for (const signal of ["SIGINT", "SIGTERM"] as const)
-  process.on(signal, () => {
-    queue.shutdown();
-    server.stop();
-    setTimeout(() => process.exit(0), 500);
-  });
+console.log(`Bambu Recordings → http://127.0.0.1:${server.port}`);
+let stopping = false;
+function shutdown() {
+  if (stopping) return;
+  stopping = true;
+  queue.shutdown();
+  server.stop();
+  setTimeout(() => process.exit(0), 500);
+}
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, shutdown);
+if (desktopToken) {
+  process.stdin.once("end", shutdown);
+  process.stdin.resume();
+}

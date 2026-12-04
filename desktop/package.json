@@ -1,0 +1,43 @@
+{
+  "name": "bambu-recordings-desktop",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Browse, download, and merge Bambu printer recordings.",
+  "author": "Bambu Recordings contributors",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "trustedDependencies": ["electron"],
+  "build": {
+    "appId": "io.github.jpaulorio.bamburecordings",
+    "productName": "Bambu Recordings",
+    "directories": {
+      "output": "../release"
+    },
+    "files": ["main.cjs"],
+    "extraResources": [
+      {"from": "../dist", "to": "web"},
+      {"from": "../.desktop-runtime", "to": "runtime"}
+    ],
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.video",
+      "minimumSystemVersion": "13.0",
+      "artifactName": "Bambu-Recordings-${version}-mac-${arch}.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false
+    },
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "Bambu-Recordings-${version}-windows-${arch}.${ext}",
+      "signExecutable": false
+    }
+  }
+}

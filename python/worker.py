@@ -20,7 +20,7 @@ def emit(value):
 def public_settings(config):
     return dict(host=config.get('last_host',''), port=config.get('port',990),
                 remoteDir=config.get('remote_dir','/ipcam'),
-                downloadFolder=config.get('last_folder',str(Path.home()/'Downloads'/'H2C Recordings')),
+                downloadFolder=config.get('last_folder',str(core.DEFAULT_DOWNLOAD_FOLDER)),
                 sessionGap=config.get('session_gap',20), timezone=config.get('timezone','America/New_York'),
                 filenameUtcOffset=config.get('filename_utc_offset',8),
                 hasAccessCode=bool(config.get('access_code')))
@@ -83,7 +83,7 @@ def handle(request):
     if action=='settings':return public_settings(core.read_config())
     if action=='save-settings':return save_settings(request['data'])
     if action=='library':
-        folder=Path(core.read_config().get('last_folder',str(Path.home()/'Downloads'/'H2C Recordings'))).expanduser()
+        folder=Path(core.read_config().get('last_folder',str(core.DEFAULT_DOWNLOAD_FOLDER))).expanduser()
         videos=[]
         if folder.is_dir():
             for file in folder.glob('*.mp4'):
@@ -112,7 +112,7 @@ def handle(request):
                 if file is None or file.size!=old['size']:
                     raise ValueError('A recording changed or is no longer on the printer. Refresh the list and retry after recording stops.')
                 chunks.append(file)
-            folder=Path(config.get('last_folder',str(Path.home()/'Downloads'/'H2C Recordings'))).expanduser()
+            folder=Path(config.get('last_folder',str(core.DEFAULT_DOWNLOAD_FOLDER))).expanduser()
             folder.mkdir(parents=True,exist_ok=True)
             size=sum(c.size or 0 for c in chunks)
             if core.shutil.disk_usage(folder).free < size*2+16*1024*1024:
@@ -128,6 +128,7 @@ def cancelled(signum, frame):
     raise KeyboardInterrupt('Download cancelled. Completed chunks are retained for retry.')
 
 if __name__=='__main__':
+    sys.stdin.reconfigure(encoding='utf-8')
     signal.signal(signal.SIGTERM,cancelled)
     try:
         request=json.loads(sys.stdin.readline())

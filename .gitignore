@@ -3,6 +3,9 @@ node_modules/
 __pycache__/
 *.pyc
 dist/
+.desktop-runtime/
+.desktop-cache/
+release/
 .env
 .env.*
 !.env.example
