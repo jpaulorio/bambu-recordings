@@ -262,6 +262,16 @@ function App() {
       "Connect your printer and choose where your recordings belong.",
     ],
   };
+  const downloadButton = (
+    <button
+      className="button primary"
+      disabled={!chosen.length || adding}
+      onClick={() => enqueue(chosen.map((j) => j.id))}
+    >
+      <ArrowDownToLine size={17} />
+      {adding ? "Adding to queue…" : "Download & merge"}
+    </button>
+  );
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -470,6 +480,7 @@ function App() {
                         {filtered.length} sessions · {settings.sessionGap} min
                         gap
                       </span>
+                      {downloadButton}
                     </div>
                     <div className="table-scroll">
                       <table>
@@ -595,14 +606,7 @@ function App() {
                       : "Choose the sessions you’d like to keep."}
                   </span>
                 </div>
-                <button
-                  className="button primary"
-                  disabled={!chosen.length || adding}
-                  onClick={() => enqueue(chosen.map((j) => j.id))}
-                >
-                  <ArrowDownToLine size={17} />
-                  {adding ? "Adding to queue…" : "Download & merge"}
-                </button>
+                {downloadButton}
               </div>
               <p className="under-note">
                 <ShieldCheck size={13} /> Downloads preserve your printer’s

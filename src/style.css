@@ -373,8 +373,8 @@ h1 {
 .table-toolbar {
   border-top: 1px solid var(--line);
   padding: 15px 25px;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 15px;
 }
@@ -394,6 +394,7 @@ h1 {
   font-size: 11px;
   padding: 9px 12px;
   width: 225px;
+  max-width: 100%;
   outline-offset: 1px;
 }
 .search-label input::placeholder {
@@ -1206,6 +1207,7 @@ input[type="checkbox"] {
   }
   .table-toolbar {
     padding: 13px 17px;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .search-label input {
     width: 185px;
