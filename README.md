@@ -82,6 +82,16 @@ The installers set up Bun and Python if needed, create the project’s Python en
 
 On macOS and Linux, the installer also creates `bambu-recordings-web` and `bambu-recordings-cli` in `~/.local/bin`. Run the web launcher directly or add that directory to your shell’s `PATH`.
 
+## Before you print
+
+To record a print on the Bambu H2C, complete these steps before starting the job.
+
+1. Plug a **USB flash drive** into the printer and leave it connected during the print.
+2. Enable camera recording in the Bambu app you use to start the print. In **Bambu Studio**, open **Device → Camera**, click the camera settings icon, and turn on **Allow Live View Camera Recording**.
+3. Confirm **External Storage** shows **Installed**, then start the print. The printer saves the camera clips to the USB drive while it prints.
+
+![Bambu Studio camera settings showing Allow Live View Camera Recording enabled and External Storage marked Installed](docs/images/bambu-studio-camera-recording.png)
+
 ## Use Bambu Recordings
 
 Open the desktop app, or visit [http://127.0.0.1:3210](http://127.0.0.1:3210) after starting the web app. Connect the computer to the printer’s local network or a VPN that reaches it. Keep the desktop app or web server running while the download queue is active.
