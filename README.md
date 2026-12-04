@@ -33,9 +33,19 @@ Download the matching installer from [GitHub Releases](https://github.com/jpaulo
 | Intel Mac, macOS 13 or later | `Bambu-Recordings-*-mac-x64.dmg` | Open the disk image and drag **Bambu Recordings** to **Applications**. |
 | 64-bit Windows 10 or 11 | `Bambu-Recordings-*-windows-x64.exe` | Run the installer, then open **Bambu Recordings** from Start. |
 
-The Mac app is ad hoc signed and has no Apple notarization. If macOS blocks the first launch, use **System Settings → Privacy & Security → Open Anyway** for the app you downloaded from this repository. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
-
 The Windows installer is unsigned and may show a Microsoft Defender SmartScreen prompt. Release assets include SHA-256 checksums. The matching FFmpeg source archive is provided for redistribution and rebuilding.
+
+### macOS first launch
+
+The Mac app is ad hoc signed. If macOS displays **“Bambu Recordings” Not Opened** because Apple could not verify the app, follow these steps for the copy you downloaded from this repository’s GitHub Releases.
+
+1. In Finder, open **Applications** and double-click **Bambu Recordings**.
+2. When the warning appears, click **Done**.
+3. Open **System Settings → Privacy & Security** and scroll down to **Security**.
+4. Next to the message about Bambu Recordings, click **Open Anyway**.
+5. Confirm that you want to open the app and authenticate if prompted.
+
+If **Open Anyway** is missing, try opening the app again and return immediately to **Privacy & Security**. macOS saves the exception for this app. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
 
 ## Install the web app from source
 
