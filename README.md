@@ -1,8 +1,14 @@
 # Bambu Recordings
 
-A local recording manager for Bambu H2-series printers. Browse camera recordings as **estimated print-job sessions**, select several jobs, and download each as a single merged MP4.
+A local camera recording manager for Bambu printers. Browse camera recordings as **estimated print-job sessions**, select several jobs, and download each as a single merged MP4.
 
 Use the **desktop app**, the local web app, or the keyboard-driven terminal program. All three use the same local printer connection, recording grouping, and video merging.
+
+## Printer compatibility
+
+The desktop, web, and terminal apps have been tested with a **Bambu H2C**. Other Bambu models may work if their firmware exposes MP4 camera recordings over the same local FTPS interface. The default port is `990` and the default recordings folder on the printer is `/ipcam`.
+
+If you try another model, share your printer model, firmware version, operating system, and app edition and version. Include which steps worked or failed, such as connecting, listing recordings, downloading, merging, or playback. [Report printer compatibility on GitHub](https://github.com/jpaulorio/bambu-recordings/issues/new).
 
 ## What it does
 
