@@ -43,7 +43,12 @@ The Mac app is ad hoc signed. If macOS displays **“Bambu Recordings” Not Ope
 2. When the warning appears, click **Done**.
 3. Open **System Settings → Privacy & Security** and scroll down to **Security**.
 4. Next to the message about Bambu Recordings, click **Open Anyway**.
-5. Confirm that you want to open the app and authenticate if prompted.
+
+   ![The Open Anyway button next to the Bambu Recordings warning in Privacy & Security](docs/images/macos-privacy-security.png)
+
+5. In the confirmation dialog, click **Open Anyway** again and authenticate if prompted.
+
+   ![The Bambu Recordings confirmation dialog with the Open Anyway button](docs/images/macos-open-anyway-confirmation.png)
 
 If **Open Anyway** is missing, try opening the app again and return immediately to **Privacy & Security**. macOS saves the exception for this app. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445)
 
