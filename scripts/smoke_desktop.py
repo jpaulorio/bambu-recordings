@@ -7,17 +7,25 @@ import tempfile
 from pathlib import Path
 
 
-release = Path(__file__).resolve().parents[1] / "release"
+root = Path(__file__).resolve().parents[1]
+release = root / "release"
 if sys.platform == "darwin":
     app, = release.glob("mac*/Bambu Recordings.app")
     executable = app / "Contents" / "MacOS" / "Bambu Recordings"
-    ffmpeg = app / "Contents" / "Resources" / "runtime" / "ffmpeg"
+    resources = app / "Contents" / "Resources"
+    ffmpeg = resources / "runtime" / "ffmpeg"
 elif sys.platform == "win32":
     app = release / "win-unpacked"
     executable = app / "Bambu Recordings.exe"
-    ffmpeg = app / "resources" / "runtime" / "ffmpeg.exe"
+    resources = app / "resources"
+    ffmpeg = resources / "runtime" / "ffmpeg.exe"
 else:
     raise SystemExit("The desktop installers target macOS and Windows.")
+
+for filename in ("LICENSE", "NOTICE"):
+    packaged = resources / f"{filename}-Bambu-Recordings.txt"
+    if packaged.read_bytes() != (root / filename).read_bytes():
+        raise RuntimeError(f"Packaged {filename} differs from the project file.")
 
 subprocess.run([str(ffmpeg), "-version"], check=True, timeout=10)
 scratch = Path(tempfile.mkdtemp(prefix="bambu-smoke-"))

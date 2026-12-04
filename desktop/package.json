@@ -1,6 +1,7 @@
 {
   "name": "bambu-recordings-desktop",
-  "version": "1.2.0",
+  "version": "1.2.1",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "description": "Browse, download, and merge Bambu printer recordings.",
   "author": "Bambu Recordings contributors",
@@ -22,6 +23,8 @@
     },
     "files": ["main.cjs"],
     "extraResources": [
+      {"from": "../LICENSE", "to": "LICENSE-Bambu-Recordings.txt"},
+      {"from": "../NOTICE", "to": "NOTICE-Bambu-Recordings.txt"},
       {"from": "../dist", "to": "web"},
       {"from": "../.desktop-runtime", "to": "runtime"}
     ],

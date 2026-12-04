@@ -257,3 +257,11 @@ bun run package
 ```
 
 The installers appear in `release/`. The FFmpeg build script compiles a separate LGPL binary for MP4 remuxing from the pinned upstream source. Release assets include the matching source archive. [FFmpeg licensing](https://ffmpeg.org/legal.html)
+
+## License
+
+The Bambu Recordings project code is source-available for noncommercial use, modification, and redistribution under the terms of the license. [PolyForm Noncommercial License 1.0.0](LICENSE)
+
+Include the required attribution and either the license text or its official URL when distributing a fork or any copy of the project code, including excerpts. The notice credits JP (jpaulorio) and links to this repository. [Required attribution](NOTICE), [official license URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
+
+Third-party components are distributed under their own licenses.

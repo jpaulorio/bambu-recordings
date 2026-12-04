@@ -134,4 +134,6 @@ jobs:
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           gh release create "v$version" "${assets[@]}" SHA256SUMS.txt \
             --target "$GITHUB_SHA" --title "Bambu Recordings $version" \
-            --notes "Download the installer for your computer. These installers bundle all runtime dependencies. See the README for setup and first-launch instructions. The macOS build is ad hoc signed and is not notarized. The Windows installer is unsigned."
+            --notes "Download the installer for your computer. These installers bundle all runtime dependencies. See the README for setup and first-launch instructions. The macOS build is ad hoc signed and is not notarized. The Windows installer is unsigned.
+
+          The project code is provided under PolyForm Noncommercial 1.0.0. Forks and redistributed copies must preserve the required attribution. [License](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/LICENSE) and [required notice](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NOTICE)."
